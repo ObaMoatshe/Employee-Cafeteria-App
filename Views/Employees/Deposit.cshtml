@@ -1,0 +1,283 @@
+﻿@model EmployeeCafeteriaOrderSystem.Models.DepositViewModel
+@{
+    ViewData["Title"] = "Make Deposit";
+    var employees = ViewBag.Employees as List<SelectListItem>;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h3 class="mb-0">
+                    <i class="fas fa-money-bill-wave me-2"></i>@ViewData["Title"]
+                </h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Deposit" id="depositForm">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    
+                    <div class="mb-4">
+                        <label asp-for="EmployeeId" class="form-label"></label>
+                        <select asp-for="EmployeeId" asp-items="employees" class="form-select" id="employeeSelect">
+                            <option value="">-- Select Employee --</option>
+                        </select>
+                        <span asp-validation-for="EmployeeId" class="text-danger"></span>
+
+                        <div class="mt-2">
+                            <label asp-for="EmployeeNumber" class="form-label">Or enter employee number:</label>
+                            <div class="input-group">
+                                <input asp-for="EmployeeNumber" class="form-control"
+                                       placeholder="EMP1001" id="employeeNumber" />
+                                <button type="button" class="btn btn-outline-secondary" id="verifyBtn">
+                                    <i class="fas fa-search"></i> Verify
+                                </button>
+                            </div>
+                            <span asp-validation-for="EmployeeNumber" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    
+                    <div id="employeeInfo" class="mb-4 d-none">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Employee Information</h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p class="mb-1"><strong>Name:</strong> <span id="employeeName"></span></p>
+                                        <p class="mb-1"><strong>Employee Number:</strong> <span id="employeeNumberDisplay"></span></p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p class="mb-1"><strong>Current Balance:</strong> R <span id="currentBalance"></span></p>
+                                        <p class="mb-0"><strong>Last Deposit Month:</strong> <span id="lastDepositMonth"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    
+                    <div class="mb-4">
+                        <label asp-for="DepositAmount" class="form-label"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">R</span>
+                            <input asp-for="DepositAmount" class="form-control"
+                                   type="number" step="0.01" min="1" max="10000"
+                                   id="depositAmount" />
+                        </div>
+                        <small class="text-muted">Minimum: R1, Maximum: R10,000</small>
+                        <span asp-validation-for="DepositAmount" class="text-danger"></span>
+                    </div>
+
+                    
+                    <div class="mb-4" id="bonusPreview" style="display: none;">
+                        <div class="card border-info">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0"><i class="fas fa-gift me-2"></i>Bonus Preview</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4 text-center">
+                                        <p class="mb-1"><small>Deposit Amount</small></p>
+                                        <h4 class="text-primary">R <span id="previewDeposit">0.00</span></h4>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <p class="mb-1"><small>Company Bonus</small></p>
+                                        <h4 class="text-success">R <span id="previewBonus">0.00</span></h4>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <p class="mb-1"><small>Total Added</small></p>
+                                        <h4 class="text-success">R <span id="previewTotal">0.00</span></h4>
+                                    </div>
+                                </div>
+                                <p class="mt-2 mb-0 text-muted text-center">
+                                    <small>For every <strong>R250</strong> deposited, company adds <strong>R500</strong> bonus</small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a asp-action="Index" class="btn btn-secondary me-md-2">
+                            <i class="fas fa-arrow-left me-1"></i>Back to List
+                        </a>
+                        <button type="submit" class="btn btn-success" id="submitBtn" disabled>
+                            <i class="fas fa-check me-1"></i>Process Deposit
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        
+        <div class="card mt-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>How the Bonus Works</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Rules:</h6>
+                        <ul>
+                            <li><strong>R250 deposit</strong> → Company adds <strong>R500 bonus</strong></li>
+                            <li>Bonus calculated per R250 increment</li>
+                            <li>Partial amounts carry over to next deposit</li>
+                            <li>Bonus counter resets monthly</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Examples:</h6>
+                        <ul>
+                            <li><strong>R250</strong> → R250 + R500 = <strong>R750 total</strong></li>
+                            <li><strong>R500</strong> → R500 + R1000 = <strong>R1500 total</strong></li>
+                            <li><strong>R100 + R150 later</strong> → R250 + R500 = <strong>R750 total</strong></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        $(document).ready(function() {
+            let employeeData = null;
+
+            
+            $('#employeeSelect').change(function() {
+                const employeeId = $(this).val();
+                if (employeeId) {
+                    const selectedOption = $(this).find('option:selected');
+                    const text = selectedOption.text();
+
+                    
+                    const match = text.match(/EMP\d+/);
+                    if (match) {
+                        $('#employeeNumber').val(match[0]);
+                        verifyEmployee();
+                    }
+                } else {
+                    clearEmployeeInfo();
+                }
+            });
+
+            
+            $('#verifyBtn').click(verifyEmployee);
+
+            
+            $('#employeeNumber').keypress(function(e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                    verifyEmployee();
+                }
+            });
+
+            
+            $('#depositAmount').on('input', calculateBonus);
+
+            function verifyEmployee() {
+                const employeeNumber = $('#employeeNumber').val().trim().toUpperCase();
+
+                if (!employeeNumber.match(/^EMP\d{4}$/)) {
+                    alert('Please enter a valid employee number (EMP0000)');
+                    return;
+                }
+
+                $('#verifyBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Verifying...');
+
+                $.get('@Url.Action("GetEmployeeInfo", "Employees")', { employeeNumber: employeeNumber })
+                    .done(function(data) {
+                        if (data.success) {
+                            employeeData = data;
+                            displayEmployeeInfo(data);
+                            calculateBonus();
+                            $('#submitBtn').prop('disabled', false);
+                        } else {
+                            alert(data.message);
+                            clearEmployeeInfo();
+                        }
+                    })
+                    .fail(function() {
+                        alert('Error verifying employee');
+                        clearEmployeeInfo();
+                    })
+                    .always(function() {
+                        $('#verifyBtn').prop('disabled', false).html('<i class="fas fa-search"></i> Verify');
+                    });
+            }
+
+            function displayEmployeeInfo(data) {
+                $('#employeeInfo').removeClass('d-none');
+                $('#employeeName').text(data.employeeName);
+                $('#employeeNumberDisplay').text(data.employeeNumber);
+                $('#currentBalance').text(data.currentBalance.toFixed(2));
+                $('#lastDepositMonth').text(data.lastDepositMonth);
+
+                
+                $('#employeeSelect').val(data.employeeId);
+            }
+
+            function clearEmployeeInfo() {
+                $('#employeeInfo').addClass('d-none');
+                employeeData = null;
+                $('#submitBtn').prop('disabled', true);
+                $('#bonusPreview').hide();
+                $('#employeeSelect').val('');
+            }
+
+            function calculateBonus() {
+                if (!employeeData) return;
+
+                const depositAmount = parseFloat($('#depositAmount').val()) || 0;
+
+                
+                const bonusCounter = employeeData.bonusCounter || 0;
+
+                
+                let totalForMonth = bonusCounter + depositAmount;
+
+                
+                let bonus = 0;
+                while (totalForMonth >= 250) {
+                    bonus += 500;
+                    totalForMonth -= 250;
+                }
+
+                const total = depositAmount + bonus;
+
+                
+                $('#previewDeposit').text(depositAmount.toFixed(2));
+                $('#previewBonus').text(bonus.toFixed(2));
+                $('#previewTotal').text(total.toFixed(2));
+
+               
+                if (depositAmount > 0) {
+                    $('#bonusPreview').show();
+                } else {
+                    $('#bonusPreview').hide();
+                }
+            }
+
+            
+            $('#depositForm').submit(function() {
+                if (!employeeData) {
+                    alert('Please verify employee first');
+                    return false;
+                }
+
+                const depositAmount = parseFloat($('#depositAmount').val()) || 0;
+                if (depositAmount <= 0) {
+                    alert('Please enter a deposit amount');
+                    return false;
+                }
+
+                return true;
+            });
+        });
+    </script>
+}

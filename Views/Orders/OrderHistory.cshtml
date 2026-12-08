@@ -1,0 +1,168 @@
+﻿@model IEnumerable<EmployeeCafeteriaOrderSystem.Models.Order>
+@{
+    ViewData["Title"] = "Order History";
+    var employeeId = ViewData["EmployeeId"] as int?;
+    var employeeName = ViewData["EmployeeName"] as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas fa-history me-2"></i>@ViewData["Title"]
+    </h1>
+    <a asp-controller="Restaurants" asp-action="Index" class="btn btn-primary">
+        <i class="fas fa-store me-1"></i>Browse Restaurants
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(employeeName))
+{
+    <div class="alert alert-info mb-4">
+        <i class="fas fa-user me-2"></i>
+        Showing orders for: <strong>@employeeName</strong>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            @if (employeeId == null || employeeId <= 0)
+                            {
+                                <th>Employee</th>
+                            }
+                            <th>Order #</th>
+                            <th>Date</th>
+                            <th class="text-end">Amount</th>
+                            <th>Status</th>
+                            <th>Delivery Address</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model)
+                        {
+                            <tr>
+                                @if (employeeId == null || employeeId <= 0)
+                                {
+                                    <td>
+                                        <small>@order.Employee.Name</small>
+                                        <br>
+                                        <small class="text-muted">@order.Employee.EmployeeNumber</small>
+                                    </td>
+                                }
+                                <td>
+                                    <strong>#@order.Id</strong>
+                                </td>
+                                <td>
+                                    <small>@order.OrderDate.ToString("dd MMM yyyy")</small>
+                                    <br>
+                                    <small class="text-muted">@order.OrderDate.ToString("HH:mm")</small>
+                                </td>
+                                <td class="text-end">
+                                    <span class="badge bg-success">R @order.TotalAmount.ToString("N2")</span>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-@order.Status.ToString().ToLower()">
+                                        @order.Status
+                                    </span>
+                                    @if (order.EstimatedDelivery.HasValue && order.Status == EmployeeCafeteriaOrderSystem.Models.OrderStatus.Delivering)
+                                    {
+                                        <br>
+                                        <small class="text-muted">
+                                            Est: @order.EstimatedDelivery.Value.ToString("HH:mm")
+                                        </small>
+                                    }
+                                </td>
+                                <td>
+                                    <small>@order.DeliveryAddress</small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-action="Confirmation" asp-route-id="@order.Id"
+                                           class="btn btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        @if (order.Status == EmployeeCafeteriaOrderSystem.Models.OrderStatus.Pending)
+                                        {
+                                            <a asp-action="Cancel" asp-route-id="@order.Id"
+                                               class="btn btn-outline-danger"
+                                               onclick="return confirm('Cancel order #@order.Id?')">
+                                                <i class="fas fa-times"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-active">
+                            <td colspan="@(employeeId == null || employeeId <= 0 ? 3 : 2)" class="text-end">
+                                <strong>Total:</strong>
+                            </td>
+                            <td class="text-end">
+                                <strong>R @Model.Sum(o => o.TotalAmount).ToString("N2")</strong>
+                            </td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary">@Model.Count()</h5>
+                            <p class="card-text">Total Orders</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="card-title text-success">R @Model.Sum(o => o.TotalAmount).ToString("N2")</h5>
+                            <p class="card-text">Total Spent</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="card-title text-info">
+                                @Model.Count(o => o.Status == EmployeeCafeteriaOrderSystem.Models.OrderStatus.Delivered)
+                            </h5>
+                            <p class="card-text">Delivered</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="card-title text-warning">
+                                @Model.Count(o => o.Status == EmployeeCafeteriaOrderSystem.Models.OrderStatus.Pending)
+                            </h5>
+                            <p class="card-text">Pending</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">No orders found</h4>
+                <p class="text-muted">@(employeeId.HasValue && employeeId > 0 ? "This employee hasn't placed any orders yet." : "No orders have been placed yet.")</p>
+                <a asp-controller="Restaurants" asp-action="Index" class="btn btn-primary">
+                    <i class="fas fa-store me-1"></i>Browse Restaurants
+                </a>
+            </div>
+        }
+    </div>
+</div>

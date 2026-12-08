@@ -1,0 +1,157 @@
+﻿@model IEnumerable<EmployeeCafeteriaOrderSystem.Models.Order>
+@{
+    ViewData["Title"] = "Admin Orders";
+    var statusList = ViewData["StatusList"] as List<SelectListItem>;
+    var currentStatus = ViewData["CurrentStatus"] as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas fa-clipboard-list me-2"></i>@ViewData["Title"]
+    </h1>
+    <a asp-action="Statistics" class="btn btn-info">
+        <i class="fas fa-chart-bar me-1"></i>View Statistics
+    </a>
+</div>
+
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2">
+            <div class="col-md-4">
+                <select name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- All Statuses --</option>
+                    @foreach (var status in statusList)
+                    {
+                        <option value="@status.Value" selected="@status.Selected">@status.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <a asp-action="Index" class="btn btn-outline-secondary w-100">Clear Filter</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order #</th>
+                            <th>Employee</th>
+                            <th>Date</th>
+                            <th class="text-end">Amount</th>
+                            <th>Status</th>
+                            <th>Delivery Address</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>#@order.Id</strong>
+                                </td>
+                                <td>
+                                    <small>@order.Employee.Name</small>
+                                    <br>
+                                    <small class="text-muted">@order.Employee.EmployeeNumber</small>
+                                </td>
+                                <td>
+                                    <small>@order.OrderDate.ToString("dd MMM")</small>
+                                    <br>
+                                    <small class="text-muted">@order.OrderDate.ToString("HH:mm")</small>
+                                </td>
+                                <td class="text-end">
+                                    <span class="badge bg-success">R @order.TotalAmount.ToString("N2")</span>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-@order.Status.ToString().ToLower()">
+                                        @order.Status
+                                    </span>
+                                </td>
+                                <td>
+                                    <small>@order.DeliveryAddress</small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-action="Details" asp-route-id="@order.Id"
+                                           class="btn btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+
+                                        
+                                        <div class="dropdown">
+                                            <button class="btn btn-outline-secondary dropdown-toggle"
+                                                    type="button" data-bs-toggle="dropdown">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                @foreach (var status in Enum.GetValues<EmployeeCafeteriaOrderSystem.Models.OrderStatus>())
+                                                {
+                                                    if (status != order.Status)
+                                                    {
+                                                        <li>
+                                                            <form asp-action="UpdateStatus" method="post" class="dropdown-item p-0">
+                                                                <input type="hidden" name="id" value="@order.Id" />
+                                                                <input type="hidden" name="status" value="@status" />
+                                                                <button type="submit" class="dropdown-item">
+                                                                    Change to @status
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    }
+                                                }
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            
+            <div class="row mt-4">
+                @foreach (var status in Enum.GetValues<EmployeeCafeteriaOrderSystem.Models.OrderStatus>())
+                {
+                    var count = Model.Count(o => o.Status == status);
+                    if (count > 0)
+                    {
+                        <div class="col-md-2 col-6 mb-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="card-title">@count</h5>
+                                    <span class="status-badge status-@status.ToString().ToLower() w-100">
+                                        @status
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">No orders found</h4>
+                <p class="text-muted">@(!string.IsNullOrEmpty(currentStatus) ? $"No orders with status: {currentStatus}" : "No orders have been placed yet.")</p>
+                @if (!string.IsNullOrEmpty(currentStatus))
+                {
+                    <a asp-action="Index" class="btn btn-primary">
+                        <i class="fas fa-eye me-1"></i>View All Orders
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

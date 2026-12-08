@@ -1,0 +1,274 @@
+﻿@model EmployeeCafeteriaOrderSystem.Models.OrderViewModel
+@{
+    var restaurant = ViewData["Restaurant"] as EmployeeCafeteriaOrderSystem.Models.Restaurant;
+    var employees = ViewData["Employees"] as List<SelectListItem>;
+    var employeeBalance = ViewData["EmployeeBalance"] as decimal?;
+    var employeeName = ViewData["EmployeeName"] as string;
+}
+
+@{
+    ViewData["Title"] = restaurant?.Name + " Menu";
+}
+
+<div class="row">
+   
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">
+                        <i class="fas fa-utensils me-2"></i>@restaurant?.Name
+                    </h3>
+                    <small>
+                        <i class="fas fa-clock me-1"></i>@restaurant?.OpeningHours
+                    </small>
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">
+                    <i class="fas fa-map-marker-alt me-1"></i>@restaurant?.LocationDescription
+                </p>
+
+                @if (restaurant?.MenuItems?.Any() == true)
+                {
+                    <div class="row">
+                        @foreach (var menuItem in restaurant.MenuItems)
+                        {
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <h5 class="card-title">@menuItem.Name</h5>
+                                                <p class="card-text text-muted small">@menuItem.Description</p>
+                                            </div>
+                                            <div class="text-end">
+                                                <h5 class="text-success">R @menuItem.Price.ToString("N2")</h5>
+                                                <span class="badge bg-info">@menuItem.Category</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-transparent">
+                                        <form asp-action="AddToCart" method="post" class="row g-2">
+                                            <input type="hidden" name="menuItemId" value="@menuItem.Id" />
+                                            <input type="hidden" name="restaurantId" value="@restaurant.Id" />
+                                            <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+                                            <div class="col">
+                                                <input type="number" name="quantity" value="1" min="1" max="10"
+                                                       class="form-control form-control-sm" />
+                                            </div>
+                                            <div class="col">
+                                                <button type="submit" class="btn btn-sm btn-success w-100">
+                                                    <i class="fas fa-cart-plus me-1"></i>Add
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-utensils fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">No menu items available</h4>
+                        <p class="text-muted">Check back later or try another restaurant</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    
+    <div class="col-md-4">
+        
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-user me-2"></i>Select Employee
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="get" class="row g-2">
+                    <div class="col">
+                        <select name="employeeId" class="form-select" onchange="this.form.submit()">
+                            <option value="">-- Select Employee --</option>
+                            @foreach (var emp in employees)
+                            {
+                                <option value="@emp.Value" selected="@(emp.Value == Model.EmployeeId.ToString())">
+                                    @emp.Text
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </form>
+
+                @if (employeeBalance.HasValue && !string.IsNullOrEmpty(employeeName))
+                {
+                    <div class="alert alert-success mt-3">
+                        <p class="mb-1"><strong>@employeeName</strong></p>
+                        <p class="mb-0">Available Balance: <strong>R @employeeBalance.Value.ToString("N2")</strong></p>
+                    </div>
+                }
+            </div>
+        </div>
+
+       
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-shopping-cart me-2"></i>Your Cart
+                    </h5>
+                    <span class="badge bg-light text-dark">@Model.CartItems.Sum(i => i.Quantity) items</span>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (Model.CartItems.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="text-end">Qty</th>
+                                    <th class="text-end">Price</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.CartItems)
+                                {
+                                    <tr>
+                                        <td>
+                                            <small><strong>@item.Name</strong></small>
+                                        </td>
+                                        <td class="text-end">
+                                            <form asp-action="UpdateCart" method="post" class="d-inline">
+                                                <input type="hidden" name="menuItemId" value="@item.MenuItemId" />
+                                                <input type="hidden" name="restaurantId" value="@restaurant.Id" />
+                                                <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+                                                <input type="number" name="quantity" value="@item.Quantity"
+                                                       min="1" max="10" style="width: 50px;"
+                                                       onchange="this.form.submit()" />
+                                            </form>
+                                        </td>
+                                        <td class="text-end">
+                                            R @item.Total.ToString("N2")
+                                        </td>
+                                        <td class="text-end">
+                                            <form asp-action="UpdateCart" method="post" class="d-inline">
+                                                <input type="hidden" name="menuItemId" value="@item.MenuItemId" />
+                                                <input type="hidden" name="restaurantId" value="@restaurant.Id" />
+                                                <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+                                                <input type="hidden" name="quantity" value="0" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-active">
+                                    <td colspan="2"><strong>Total:</strong></td>
+                                    <td class="text-end"><strong>R @Model.TotalAmount.ToString("N2")</strong></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <form asp-action="ClearCart" method="post" class="text-center mb-3">
+                        <input type="hidden" name="restaurantId" value="@restaurant.Id" />
+                        <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash me-1"></i>Clear Cart
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Your cart is empty</p>
+                        <p class="text-muted small">Add items from the menu</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+       
+        @if (Model.CartItems.Any() && Model.EmployeeId > 0)
+        {
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-truck me-2"></i>Checkout
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="PlaceOrder" method="post">
+                        <input type="hidden" asp-for="EmployeeId" />
+                        <input type="hidden" asp-for="RestaurantId" />
+
+                        <div class="mb-3">
+                            <label asp-for="DeliveryAddress" class="form-label"></label>
+                            <input asp-for="DeliveryAddress" class="form-control"
+                                   placeholder="e.g., Office Desk 45, 3rd Floor" />
+                            <span asp-validation-for="DeliveryAddress" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SpecialInstructions" class="form-label"></label>
+                            <textarea asp-for="SpecialInstructions" class="form-control" rows="3"
+                                      placeholder="e.g., No onions, extra sauce"></textarea>
+                            <span asp-validation-for="SpecialInstructions" class="text-danger"></span>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <p class="mb-1"><strong>Order Summary</strong></p>
+                            <p class="mb-1">Items: @Model.CartItems.Sum(i => i.Quantity)</p>
+                            <p class="mb-1">Total: <strong>R @Model.TotalAmount.ToString("N2")</strong></p>
+                            @if (employeeBalance.HasValue)
+                            {
+                                <p class="mb-1">
+                                    Available Balance: R @employeeBalance.Value.ToString("N2")
+                                    @if (employeeBalance.Value < Model.TotalAmount)
+                                    {
+                                        <span class="badge bg-danger">Insufficient Funds</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Sufficient Funds</span>
+                                    }
+                                </p>
+                            }
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success">
+                                    @if (employeeBalance.HasValue && employeeBalance.Value < Model.TotalAmount)
+                                    {
+                                                <text>disabled</text>
+                                        }
+    >
+                                    <i class="fas fa-check me-1"></i>
+                                    Place Order
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

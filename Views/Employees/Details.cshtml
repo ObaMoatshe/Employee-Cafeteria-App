@@ -1,0 +1,186 @@
+﻿@model EmployeeCafeteriaOrderSystem.Models.Employee
+@{
+    ViewData["Title"] = "Employee Details";
+    var transactions = ViewData["Transactions"] as List<EmployeeCafeteriaOrderSystem.Models.Transaction>;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas fa-user me-2"></i>Employee Details
+    </h1>
+    <div>
+        <a asp-action="Deposit" asp-route-id="@Model.Id" class="btn btn-success">
+            <i class="fas fa-money-bill-wave me-1"></i>Make Deposit
+        </a>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Back to List
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Information</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-5">Employee Number:</dt>
+                    <dd class="col-sm-7"><strong>@Model.EmployeeNumber</strong></dd>
+
+                    <dt class="col-sm-5">Name:</dt>
+                    <dd class="col-sm-7">@Model.Name</dd>
+
+                    <dt class="col-sm-5">Current Balance:</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge bg-success fs-5">R @Model.Balance.ToString("N2")</span>
+                    </dd>
+
+                    <dt class="col-sm-5">Last Deposit Month:</dt>
+                    <dd class="col-sm-7">@Model.LastDepositMonth.ToString("MMMM yyyy")</dd>
+
+                    <dt class="col-sm-5">Bonus Counter:</dt>
+                    <dd class="col-sm-7">R @Model.BonusCounter.ToString("N2")</dd>
+                </dl>
+            </div>
+        </div>
+
+        
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Statistics</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-8">Total Orders:</dt>
+                    <dd class="col-sm-4 text-end">
+                        <span class="badge bg-primary">@Model.Orders.Count</span>
+                    </dd>
+
+                    <dt class="col-sm-8">Total Spent:</dt>
+                    <dd class="col-sm-4 text-end">
+                        R @Model.Orders.Sum(o => o.TotalAmount).ToString("N2")
+                    </dd>
+
+                    <dt class="col-sm-8">Last Order:</dt>
+                    <dd class="col-sm-4 text-end">
+                        @(Model.Orders.OrderByDescending(o => o.OrderDate).FirstOrDefault()?.OrderDate.ToString("dd MMM") ?? "N/A")
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    
+    <div class="col-md-8 mb-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Recent Orders</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.Orders.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Order #</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var order in Model.Orders.OrderByDescending(o => o.OrderDate).Take(10))
+                                {
+                                    <tr>
+                                        <td>#@order.Id</td>
+                                        <td>@order.OrderDate.ToString("dd MMM HH:mm")</td>
+                                        <td class="text-end">R @order.TotalAmount.ToString("N2")</td>
+                                        <td>
+                                            <span class="status-badge status-@order.Status.ToString().ToLower()">
+                                                @order.Status
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="@Url.Action("Confirmation", "Orders", new { id = order.Id })"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a asp-controller="Orders" asp-action="OrderHistory" asp-route-employeeId="@Model.Id"
+                           class="btn btn-sm btn-outline-primary">
+                            View All Orders
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No orders yet</p>
+                        <a asp-controller="Restaurants" asp-action="Index" class="btn btn-primary">
+                            <i class="fas fa-store me-1"></i>Browse Restaurants
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        
+        @if (transactions != null && transactions.Any())
+        {
+            <div class="card mt-4">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0">Recent Transactions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th class="text-end">Amount</th>
+                                    <th class="text-end">Bonus</th>
+                                    <th class="text-end">New Balance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var transaction in transactions)
+                                {
+                                    <tr>
+                                        <td>@transaction.TransactionDate.ToString("dd MMM HH:mm")</td>
+                                        <td>
+                                            <span class="badge bg-@(transaction.Amount > 0 ? "success" : "danger")">
+                                                @transaction.TransactionType
+                                            </span>
+                                        </td>
+                                        <td class="text-end @(transaction.Amount > 0 ? "text-success" : "text-danger")">
+                                            @(transaction.Amount > 0 ? "+" : "")R @Math.Abs(transaction.Amount).ToString("N2")
+                                        </td>
+                                        <td class="text-end text-success">
+                                            @(transaction.BonusAmount.HasValue && transaction.BonusAmount > 0 ? $"+R {transaction.BonusAmount:N2}" : "")
+                                        </td>
+                                        <td class="text-end">
+                                            <strong>R @transaction.NewBalance.ToString("N2")</strong>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

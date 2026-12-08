@@ -1,0 +1,126 @@
+﻿@model EmployeeCafeteriaOrderSystem.Models.Order
+@{
+    ViewData["Title"] = "Order Confirmation";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-success text-white text-center">
+                <h2 class="mb-0">
+                    <i class="fas fa-check-circle me-2"></i>Order Confirmed!
+                </h2>
+            </div>
+            <div class="card-body">
+               
+                <div class="text-center mb-4">
+                    <h3 class="text-primary">Order #@Model.Id</h3>
+                    <p class="text-muted">@Model.OrderDate.ToString("dddd, dd MMMM yyyy HH:mm")</p>
+                </div>
+
+                
+                <div class="text-center mb-4">
+                    <span class="status-badge status-@Model.Status.ToString().ToLower() fs-5">
+                        @Model.Status
+                    </span>
+                    @if (Model.EstimatedDelivery.HasValue)
+                    {
+                        <p class="mt-2">
+                            <i class="fas fa-clock me-1"></i>
+                            Estimated Delivery: <strong>@Model.EstimatedDelivery.Value.ToString("HH:mm")</strong>
+                        </p>
+                    }
+                </div>
+
+                
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">Order Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Employee:</strong> @Model.Employee.Name</p>
+                                <p><strong>Employee Number:</strong> @Model.Employee.EmployeeNumber</p>
+                                <p><strong>Delivery Address:</strong> @Model.DeliveryAddress</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Order Date:</strong> @Model.OrderDate.ToString("dd MMM yyyy HH:mm")</p>
+                                @if (!string.IsNullOrEmpty(Model.SpecialInstructions))
+                                {
+                                    <p><strong>Special Instructions:</strong> @Model.SpecialInstructions</p>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <h6>Order Items:</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th class="text-end">Qty</th>
+                                            <th class="text-end">Price</th>
+                                            <th class="text-end">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in Model.OrderItems)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <strong>@item.MenuItem.Name</strong>
+                                                    <br>
+                                                    <small class="text-muted">@item.MenuItem.Description</small>
+                                                </td>
+                                                <td class="text-end">@item.Quantity</td>
+                                                <td class="text-end">R @item.UnitPriceAtTimeOfOrder.ToString("N2")</td>
+                                                <td class="text-end">R @((item.Quantity * item.UnitPriceAtTimeOfOrder).ToString("N2"))</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="table-active">
+                                            <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                            <td class="text-end">
+                                                <strong>R @Model.TotalAmount.ToString("N2")</strong>
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                
+                <div class="text-center">
+                    <div class="btn-group" role="group">
+                        <a asp-controller="Orders" asp-action="OrderHistory" asp-route-employeeId="@Model.EmployeeId"
+                           class="btn btn-secondary">
+                            <i class="fas fa-history me-1"></i>View Order History
+                        </a>
+                        <a asp-controller="Restaurants" asp-action="Index" class="btn btn-primary">
+                            <i class="fas fa-store me-1"></i>Order Again
+                        </a>
+                        @if (Model.Status == EmployeeCafeteriaOrderSystem.Models.OrderStatus.Pending)
+                        {
+                            <a asp-action="Cancel" asp-route-id="@Model.Id"
+                               class="btn btn-danger"
+                               onclick="return confirm('Cancel order #@Model.Id?')">
+                                <i class="fas fa-times me-1"></i>Cancel Order
+                            </a>
+                        }
+                    </div>
+                </div>
+
+                
+                <div class="alert alert-info mt-4">
+                    <h6><i class="fas fa-info-circle me-2"></i>Order Status Updates</h6>
+                    <p class="mb-0">You can track your order status in the Order History page. The order will be updated by our restaurant partners.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

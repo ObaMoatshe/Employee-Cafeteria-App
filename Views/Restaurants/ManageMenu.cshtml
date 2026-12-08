@@ -1,0 +1,102 @@
+﻿@model IEnumerable<EmployeeCafeteriaOrderSystem.Models.MenuItem>
+@{
+    ViewData["Title"] = "Manage Menu";
+    var restaurantId = ViewData["RestaurantId"];
+    var restaurantName = ViewData["RestaurantName"];
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas fa-utensils me-2"></i>@ViewData["Title"]
+    </h1>
+    <div>
+        <a asp-controller="MenuItems" asp-action="Create" asp-route-restaurantId="@restaurantId"
+           class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>Add Menu Item
+        </a>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Back to Restaurants
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0">
+            <i class="fas fa-store me-2"></i>@restaurantName
+        </h5>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th class="text-end">Price</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@item.Name</strong>
+                                </td>
+                                <td>
+                                    <small class="text-muted">@item.Description</small>
+                                </td>
+                                <td class="text-end">
+                                    <span class="badge bg-success">R @item.Price.ToString("N2")</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@item.Category</span>
+                                </td>
+                                <td>
+                                    @if (item.IsAvailable)
+                                    {
+                                        <span class="badge bg-success">Available</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Unavailable</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-controller="MenuItems" asp-action="Edit" asp-route-id="@item.Id"
+                                           class="btn btn-outline-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a asp-controller="MenuItems" asp-action="Delete" asp-route-id="@item.Id"
+                                           class="btn btn-outline-danger"
+                                           onclick="return confirm('Delete this menu item?')">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <i class="fas fa-utensils fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">No menu items yet</h4>
+                <p class="text-muted">Add your first menu item to start accepting orders</p>
+                <a asp-controller="MenuItems" asp-action="Create" asp-route-restaurantId="@restaurantId"
+                   class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i>Add Menu Item
+                </a>
+            </div>
+        }
+    </div>
+</div>
